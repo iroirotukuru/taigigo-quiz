@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>対義語・記述式クイズ（全40問）</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
+    background-color: #f4f6f9;
+    color: #333;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+  .container {
+    background: #fff;
+    max-width: 600px;
+    width: 100%;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+  }
+  h1 {
+    font-size: 1.4rem;
+    text-align: center;
+    color: #1a73e8;
+    margin-top: 0;
+  }
+  .mode-select {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  button {
+    background-color: #1a73e8;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    font-size: 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.2s;
+  }
+  button:hover {
+    background-color: #1557b0;
+  }
+  button.secondary {
+    background-color: #5f6368;
+  }
+  button.secondary:hover {
+    background-color: #494c50;
+  }
+  .status {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.95rem;
+    color: #666;
+    margin-bottom: 15px;
+    font-weight: bold;
+  }
+  .question-box {
+    background: #e8f0fe;
+    padding: 25px 15px;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 1.8rem;
+    font-weight: bold;
+    margin-bottom: 20px;
+    letter-spacing: 2px;
+  }
+  .input-area {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+  input[type="text"] {
+    flex: 1;
+    padding: 14px;
+    font-size: 1.3rem;
+    border: 2px solid #ccc;
+    border-radius: 8px;
+    text-align: center;
+  }
+  input[type="text"]:focus {
+    outline: none;
+    border-color: #1a73e8;
+  }
+  .feedback {
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+    display: none;
+  }
+  .correct {
+    background-color: #e6f4ea;
+    color: #137333;
+    border: 1px solid #ceead6;
+  }
+  .wrong {
+    background-color: #fce8e6;
+    color: #c5221f;
+    border: 1px solid #fad2cf;
+  }
+  .result-list {
+    margin-top: 20px;
+    border-top: 1px solid #eee;
+    padding-top: 15px;
+  }
+  .result-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 0.95rem;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>対義語・記述式クイズ（全40問）</h1>
+
+  <!-- スタート画面 -->
+  <div id="start-screen">
+    <p style="text-align:center; color:#555;">共通の漢字を含む対義語を記述で答えてください。</p>
+    <div class="mode-select">
+      <button onclick="startQuiz(false)">順番通り（全40問）</button>
+      <button onclick="startQuiz(true)">ランダム出題（全40問）</button>
+    </div>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="quiz-screen" class="hidden">
+    <div class="status">
+      <span id="progress">第 1 / 40 問</span>
+      <span id="score-display">正解数: 0</span>
+    </div>
+    <div class="question-box" id="question-text">赤字 ⇔ （  ）</div>
+    <div class="input-area">
+      <input type="text" id="answer-input" placeholder="漢字で入力" autocomplete="off">
+      <button id="submit-btn" onclick="checkAnswer()">回答</button>
+    </div>
+    <div id="feedback" class="feedback"></div>
+    <button id="next-btn" class="hidden" style="width:100%;" onclick="nextQuestion()">次の問題へ ➔</button>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="result-screen" class="hidden">
+    <h2 style="text-align:center;" id="final-score">結果発表</h2>
+    <div class="mode-select">
+      <button onclick="startQuiz(false)">最初からやり直す</button>
+      <button id="retry-wrong-btn" class="secondary hidden" onclick="retryWrong()">間違えた問題だけ復習</button>
+    </div>
+    <div class="result-list" id="result-list"></div>
+  </div>
+</div>
+
+<script>
+const rawData = [
+  { q: "赤字", a: ["黒字"] },
+  { q: "偉人", a: ["凡人"] },
+  { q: "往信", a: ["返信"] },
+  { q: "加害", a: ["被害"] },
+  { q: "間接", a: ["直接"] },
+  { q: "起工", a: ["竣工"] },
+  { q: "逆境", a: ["順境"] },
+  { q: "狭義", a: ["広義"] },
+  { q: "軽視", a: ["重視"] },
+  { q: "高価", a: ["廉価"] },
+  { q: "雑然", a: ["整然"] },
+  { q: "就任", a: ["退任"] },
+  { q: "受動", a: ["能動"] },
+  { q: "消極的", a: ["積極的"] },
+  { q: "正装", a: ["略装"] },
+  { q: "絶対", a: ["相対"] },
+  { q: "鈍感", a: ["敏感"] },
+  { q: "悲観", a: ["楽観"] },
+  { q: "野党", a: ["与党"] },
+  { q: "落選", a: ["当選"] },
+  { q: "悪意", a: ["善意"] },
+  { q: "韻文", a: ["散文"] },
+  { q: "開国", a: ["鎖国"] },
+  { q: "各論", a: ["総論"] },
+  { q: "幹線", a: ["支線"] },
+  { q: "客観", a: ["主観"] },
+  { q: "急性", a: ["慢性"] },
+  { q: "偶然", a: ["必然"] },
+  { q: "顕在", a: ["潜在"] },
+  { q: "公海", a: ["領海"] },
+  { q: "邪道", a: ["正道"] },
+  { q: "収賄", a: ["贈賄"] },
+  { q: "順接", a: ["逆接"] },
+  { q: "自律", a: ["他律"] },
+  { q: "精読", a: ["乱読", "粗読"] },
+  { q: "多作", a: ["寡作"] },
+  { q: "能弁", a: ["訥弁"] },
+  { q: "暴騰", a: ["暴落"] },
+  { q: "優遇", a: ["冷遇"] },
+  { q: "落第", a: ["及第"] }
+];
+
+let quizList = [];
+let currentIndex = 0;
+let score = 0;
+let history = [];
+let answered = false;
+
+const inputEl = document.getElementById("answer-input");
+inputEl.addEventListener("keypress", function(e) {
+  if (e.key === "Enter") {
+    if (!answered) checkAnswer();
+    else nextQuestion();
+  }
+});
+
+function startQuiz(shuffle, customList = null) {
+  quizList = customList ? [...customList] : [...rawData];
+  if (shuffle) {
+    for (let i = quizList.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [quizList[i], quizList[j]] = [quizList[j], quizList[i]];
+    }
+  }
+  currentIndex = 0;
+  score = 0;
+  history = [];
+  document.getElementById("start-screen").classList.add("hidden");
+  document.getElementById("result-screen").classList.add("hidden");
+  document.getElementById("quiz-screen").classList.remove("hidden");
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const item = quizList[currentIndex];
+  document.getElementById("progress").textContent = `第 ${currentIndex + 1} / ${quizList.length} 問`;
+  document.getElementById("score-display").textContent = `正解数: ${score}`;
+  document.getElementById("question-text").textContent = `${item.q} ⇔ （  ）`;
+  inputEl.value = "";
+  inputEl.disabled = false;
+  document.getElementById("submit-btn").disabled = false;
+  document.getElementById("feedback").style.display = "none";
+  document.getElementById("next-btn").classList.add("hidden");
+  inputEl.focus();
+}
+
+function checkAnswer() {
+  if (answered) return;
+  const userAns = inputEl.value.trim();
+  if (!userAns) return;
+
+  answered = true;
+  inputEl.disabled = true;
+  document.getElementById("submit-btn").disabled = true;
+
+  const item = quizList[currentIndex];
+  const isCorrect = item.a.includes(userAns);
+  const fb = document.getElementById("feedback");
+
+  if (isCorrect) {
+    score++;
+    fb.className = "feedback correct";
+    fb.innerHTML = `⭕ <strong>正解！</strong>（${item.q} ⇔ ${item.a.join(" / ")}）`;
+  } else {
+    fb.className = "feedback wrong";
+    fb.innerHTML = `❌ <strong>不正解…</strong><br>あなたの回答：${userAns}<br>正解：<strong>${item.a.join(" / ")}</strong>`;
+  }
+
+  history.push({ item, userAns, isCorrect });
+  document.getElementById("score-display").textContent = `正解数: ${score}`;
+  fb.style.display = "block";
+  document.getElementById("next-btn").classList.remove("hidden");
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex < quizList.length) {
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById("quiz-screen").classList.add("hidden");
+  document.getElementById("result-screen").classList.remove("hidden");
+  document.getElementById("final-score").textContent = `結果：${quizList.length}問中 ${score}問 正解！`;
+
+  const wrongItems = history.filter(h => !h.isCorrect);
+  const retryBtn = document.getElementById("retry-wrong-btn");
+  if (wrongItems.length > 0) {
+    retryBtn.classList.remove("hidden");
+  } else {
+    retryBtn.classList.add("hidden");
+  }
+
+  const listEl = document.getElementById("result-list");
+  listEl.innerHTML = history.map(h => `
+    <div class="result-item">
+      <span>${h.isCorrect ? "⭕" : "❌"} <strong>${h.item.q}</strong> ⇔ ${h.item.a.join("/")}</span>
+      <span style="color:${h.isCorrect ? '#137333' : '#c5221f'}">${h.userAns}</span>
+    </div>
+  `).join("");
+}
+
+function retryWrong() {
+  const wrongList = history.filter(h => !h.isCorrect).map(h => h.item);
+  startQuiz(false, wrongList);
+}
+</script>
+
+</body>
+</html>
